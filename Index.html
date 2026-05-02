@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Habits ♡</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #faf6f0; --warm: #f0e8dc; --clay: #c9856a; --clay-light: #e8b09a;
+    --forest: #3d5a47; --forest-light: #5a7a64; --ink: #1e1a17;
+    --muted: #8a7d73; --sage: #8fa888; --blush: #e8c4b8; --gold: #c9a96e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--ink); color: white; padding: 10px 22px; border-radius: 30px; font-size: 0.85rem; z-index: 9999; transition: transform 0.3s ease; pointer-events: none; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  #loadingScreen { position: fixed; inset: 0; background: var(--forest); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9000; transition: opacity 0.4s; }
+  #loadingScreen h1 { font-family: 'Playfair Display', serif; color: var(--cream); font-size: 2rem; margin-bottom: 10px; }
+  #loadingScreen p { color: var(--sage); font-size: 0.9rem; }
+  .spinner { width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.2); border-top-color: var(--sage); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 20px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #onboarding { position: fixed; inset: 0; background: var(--forest); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 8000; padding: 32px; }
+  #onboarding.show { display: flex; }
+  #onboarding h1 { font-family: 'Playfair Display', serif; color: var(--cream); font-size: 2rem; margin-bottom: 8px; text-align: center; }
+  #onboarding p { color: var(--sage); font-size: 0.9rem; margin-bottom: 28px; text-align: center; }
+  .onboard-card { background: rgba(255,255,255,0.08); border-radius: 18px; padding: 26px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
+  .onboard-field label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sage); margin-bottom: 5px; }
+  .onboard-field input { width: 100%; padding: 11px 15px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.08); color: white; font-family: 'DM Sans', sans-serif; font-size: 1rem; outline: none; transition: border-color 0.2s; }
+  .onboard-field input:focus { border-color: var(--sage); }
+  .onboard-field input::placeholder { color: rgba(255,255,255,0.3); }
+  .btn-start { margin-top: 6px; padding: 13px; border-radius: 12px; border: none; background: var(--clay); color: white; font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 500; cursor: pointer; }
+  .btn-start:hover { background: var(--clay-light); }
+  header { background: var(--forest); padding: 18px 26px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 20px rgba(30,26,23,0.15); }
+  header h1 { font-family: 'Playfair Display', serif; font-size: 1.45rem; color: var(--cream); }
+  header h1 span { color: var(--clay-light); font-style: italic; }
+  .sync-indicator { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--sage); }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); }
+  .sync-dot.syncing { background: var(--gold); animation: pulse 1s infinite; }
+  .sync-dot.error { background: #e07070; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+  .user-tabs { display: flex; background: var(--warm); border-bottom: 2px solid #e0d5c8; padding: 0 26px; }
+  .user-tab { padding: 12px 22px; cursor: pointer; font-size: 0.86rem; font-weight: 500; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s; display: flex; align-items: center; gap: 7px; background: none; border-left: none; border-right: none; border-top: none; font-family: 'DM Sans', sans-serif; }
+  .user-tab.active { color: var(--forest); border-bottom-color: var(--forest); }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; color: white; flex-shrink: 0; }
+  .avatar.you { background: var(--forest); }
+  .avatar.her { background: var(--clay); }
+  .avatar.both { background: var(--gold); }
+  main { max-width: 800px; margin: 0 auto; padding: 26px 18px; }
+  .week-strip { display: flex; gap: 5px; margin-bottom: 26px; background: white; border-radius: 15px; padding: 13px; box-shadow: 0 1px 8px rgba(0,0,0,0.06); }
+  .day-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 3px; border-radius: 9px; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; background: none; font-family: 'DM Sans', sans-serif; }
+  .day-btn:hover { background: var(--warm); }
+  .day-btn.active { background: var(--forest); }
+  .day-btn.active .day-name, .day-btn.active .day-num { color: white; }
+  .day-name { font-size: 0.6rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+  .day-num { font-size: 0.98rem; font-weight: 600; color: var(--ink); }
+  .day-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sage); opacity: 0; }
+  .day-btn.has-check .day-dot { opacity: 1; }
+  .progress-section { background: var(--forest); border-radius: 16px; padding: 20px 24px; margin-bottom: 26px; }
+  .progress-title { font-family: 'Playfair Display', serif; font-size: 0.95rem; color: var(--sage); margin-bottom: 14px; font-style: italic; }
+  .progress-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .progress-label { font-size: 0.75rem; color: var(--sage); display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .progress-count { font-size: 1.8rem; font-weight: 700; color: white; line-height: 1; margin-bottom: 7px; }
+  .progress-count span { font-size: 0.9rem; color: var(--sage); font-weight: 400; }
+  .progress-bar-wrap { height: 5px; background: rgba(255,255,255,0.15); border-radius: 3px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+  .fill-you { background: var(--sage); }
+  .fill-her { background: var(--clay-light); }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--forest); display: flex; align-items: center; gap: 9px; }
+  .section-title::before { content: ''; display: block; width: 3px; height: 19px; background: var(--clay); border-radius: 2px; }
+  .add-btn { background: none; border: 1.5px dashed var(--clay-light); color: var(--clay); padding: 5px 13px; border-radius: 18px; font-size: 0.76rem; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .add-btn:hover { background: var(--blush); }
+  .habits-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+  .habit-card { background: white; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 13px; box-shadow: 0 1px 5px rgba(0,0,0,0.05); border: 1.5px solid transparent; transition: all 0.2s; position: relative; overflow: hidden; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+  .habit-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--warm); transition: background 0.2s; }
+  .habit-card.checked::before { background: var(--forest); }
+  .habit-card.checked { border-color: #e8f0ea; background: #f7faf8; }
+  .check-btn { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #d4cbc2; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; font-size: 0.9rem; }
+  .habit-card.checked .check-btn { background: var(--forest); border-color: var(--forest); color: white; }
+  .check-btn:hover { transform: scale(1.1); }
+  .habit-info { flex: 1; min-width: 0; }
+  .habit-name { font-size: 0.91rem; font-weight: 500; color: var(--ink); margin-bottom: 2px; }
+  .habit-card.checked .habit-name { text-decoration: line-through; color: var(--muted); }
+  .habit-meta { font-size: 0.7rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .streak-badge { display: inline-flex; align-items: center; gap: 2px; font-size: 0.67rem; font-weight: 600; color: var(--clay); background: #fdf0eb; padding: 2px 6px; border-radius: 8px; }
+  .habit-actions { display: flex; gap: 3px; opacity: 0; transition: opacity 0.2s; }
+  .habit-card:hover .habit-actions { opacity: 1; }
+  .icon-btn { width: 25px; height: 25px; border-radius: 5px; border: none; background: var(--warm); color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; transition: all 0.15s; }
+  .icon-btn.del:hover { background: #fde8e8; color: #c05050; }
+  .empty { text-align: center; padding: 30px 18px; color: var(--muted); font-size: 0.86rem; }
+  .empty-icon { font-size: 2rem; margin-bottom: 7px; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(30,26,23,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.2s; padding: 18px; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: white; border-radius: 18px; padding: 24px; width: 100%; max-width: 410px; transform: translateY(18px); transition: transform 0.2s; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal h2 { font-family: 'Playfair Display', serif; font-size: 1.2rem; margin-bottom: 16px; color: var(--forest); }
+  .form-group { margin-bottom: 13px; }
+  .form-group label { display: block; font-size: 0.72rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+  .form-group input, .form-group select { width: 100%; padding: 9px 12px; border: 1.5px solid #e0d5c8; border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 0.87rem; color: var(--ink); background: var(--cream); outline: none; transition: border-color 0.2s; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--forest); }
+  .emoji-picker { display: flex; gap: 5px; flex-wrap: wrap; }
+  .emoji-opt { width: 36px; height: 36px; border-radius: 7px; border: 2px solid #e0d5c8; background: white; cursor: pointer; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .emoji-opt:hover, .emoji-opt.selected { border-color: var(--forest); background: #f0f5f1; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .btn { flex: 1; padding: 10px; border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 0.87rem; font-weight: 500; cursor: pointer; transition: all 0.15s; border: none; }
+  .btn-primary { background: var(--forest); color: white; }
+  .btn-primary:hover { background: var(--forest-light); }
+  .btn-secondary { background: var(--warm); color: var(--ink); }
+  @media (max-width: 480px) {
+    main { padding: 16px 12px; }
+    .progress-grid { grid-template-columns: 1fr; }
+    .user-tab { padding: 10px 14px; }
+  }
+</style>
+</head>
+<body>
+<div id="loadingScreen">
+  <div class="spinner"></div>
+  <h1>Our Habits ♡</h1>
+  <p>Connecting…</p>
+</div>
+<div id="onboarding">
+  <h1>Our Habits ♡</h1>
+  <p>Set up your shared tracker</p>
+  <div class="onboard-card">
+    <div class="onboard-field"><label>Your name</label><input type="text" id="onboardYou" placeholder="e.g. Alex" maxlength="20"></div>
+    <div class="onboard-field"><label>Partner's name</label><input type="text" id="onboardHer" placeholder="e.g. Jamie" maxlength="20"></div>
+    <button class="btn-start" onclick="saveNames()">Let's go →</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<header>
+  <h1>Our <span>Habits</span> ♡</h1>
+  <div class="sync-indicator"><div class="sync-dot" id="syncDot"></div><span id="syncLabel">Live</span></div>
+</header>
+<div class="user-tabs">
+  <button class="user-tab active" onclick="switchUser('you')" id="tab-you"><div class="avatar you" id="avatar-you">Y</div><span id="name-you-tab">You</span></button>
+  <button class="user-tab" onclick="switchUser('her')" id="tab-her"><div class="avatar her" id="avatar-her">H</div><span id="name-her-tab">Partner</span></button>
+  <button class="user-tab" onclick="switchUser('shared')" id="tab-shared"><div class="avatar both">♡</div><span>Shared</span></button>
+</div>
+<main>
+  <div class="week-strip" id="weekStrip"></div>
+  <div class="progress-section">
+    <div class="progress-title">Today's progress</div>
+    <div class="progress-grid">
+      <div>
+        <div class="progress-label"><div class="avatar you" style="width:18px;height:18px;font-size:0.55rem" id="prog-av-you">Y</div><span id="prog-name-you">You</span></div>
+        <div class="progress-count" id="prog-count-you">0 <span>/ 0</span></div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill fill-you" id="prog-bar-you" style="width:0%"></div></div>
+      </div>
+      <div>
+        <div class="progress-label"><div class="avatar her" style="width:18px;height:18px;font-size:0.55rem" id="prog-av-her">H</div><span id="prog-name-her">Partner</span></div>
+        <div class="progress-count" id="prog-count-her">0 <span>/ 0</span></div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill fill-her" id="prog-bar-her" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="section-header">
+    <div class="section-title" id="sectionTitle">Habits</div>
+    <button class="add-btn" onclick="openModal()">+ Add habit</button>
+  </div>
+  <div class="habits-list" id="habitsList"></div>
+</main>
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>New Habit</h2>
+    <div class="form-group"><label>Habit name</label><input type="text" id="habitNameInput" placeholder="e.g. Morning walk, Read 20 min…"></div>
+    <div class="form-group"><label>Icon</label><div class="emoji-picker" id="emojiPicker"></div></div>
+    <div class="form-group"><label>Belongs to</label><select id="habitOwner"><option value="you">You</option><option value="her">Partner</option><option value="shared">Both of us</option></select></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addHabit()">Add Habit</button>
+    </div>
+  </div>
+</div>
+<script>
+const SUPABASE_URL = 'https://rwmtvfnjoixinkzurnrx.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ3bXR2Zm5qb2l4aW5renVybnJ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3MDc2NTksImV4cCI6MjA5MzI4MzY1OX0.Z6HwELod94_q0w-woT3QwhSMAFxKBr3whBZWSvgD1fA';
+const H = { 'Content-Type':'application/json', 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Prefer': 'return=representation' };
+const EMOJIS = ['🧘','🏃','📖','💧','🥗','🛌','🚴','🏋️','🧹','💊','✍️','🎨','🎸','🍎','🧠','🌿','☕','🐶','🌅','💑'];
+let habits = [], checks = [], currentUser = 'you', selectedDay = todayKey(), selectedEmoji = '🌿';
+let nameYou = localStorage.getItem('nameYou') || '', nameHer = localStorage.getItem('nameHer') || '';
+function todayKey() { return new Date().toISOString().slice(0,10); }
+async function api(path, method='GET', body=null) {
+  setSyncing(true);
+  try {
+    const r = await fetch(SUPABASE_URL + path, { method, headers: H, ...(body ? {body: JSON.stringify(body)} : {}) });
+    const txt = await r.text(); setSyncing(false);
+    if (!r.ok) throw new Error(txt);
+    return txt ? JSON.parse(txt) : [];
+  } catch(e) { setSyncing(false, true); showToast('⚠️ Sync error'); throw e; }
+}
+async function loadAll() {
+  const [h, c] = await Promise.all([api('/rest/v1/habits?select=*&order=created_at.asc'), api('/rest/v1/checks?select=*')]);
+  habits = h; checks = c;
+}
+function setSyncing(on, err=false) {
+  const dot = document.getElementById('syncDot'), lbl = document.getElementById('syncLabel');
+  if (err) { dot.className='sync-dot error'; lbl.textContent='Error'; }
+  else if (on) { dot.className='sync-dot syncing'; lbl.textContent='Syncing…'; }
+  else { dot.className='sync-dot'; lbl.textContent='Live'; }
+}
+let toastT;
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function updateNames() {
+  const y = nameYou||'You', h = nameHer||'Partner';
+  ['you','her'].forEach(w => {
+    const n = w==='you'?y:h;
+    document.getElementById(`name-${w}-tab`).textContent = n;
+    document.getElementById(`avatar-${w}`).textContent = n[0].toUpperCase();
+    document.getElementById(`prog-name-${w}`).textContent = n;
+    document.getElementById(`prog-av-${w}`).textContent = n[0].toUpperCase();
+  });
+  document.getElementById('habitOwner').options[0].text = y;
+  document.getElementById('habitOwner').options[1].text = h;
+}
+function saveNames() {
+  const y = document.getElementById('onboardYou').value.trim(), h = document.getElementById('onboardHer').value.trim();
+  if (!y||!h) { showToast('Please enter both names'); return; }
+  nameYou=y; nameHer=h; localStorage.setItem('nameYou',y); localStorage.setItem('nameHer',h);
+  document.getElementById('onboarding').classList.remove('show'); updateNames(); render();
+}
+function render() { updateNames(); renderWeek(); renderHabits(); renderProgress(); }
+function renderWeek() {
+  const strip = document.getElementById('weekStrip'); strip.innerHTML = '';
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], today = new Date();
+  for (let i=6;i>=0;i--) {
+    const d = new Date(today); d.setDate(today.getDate()-i);
+    const key = d.toISOString().slice(0,10);
+    const visible = habits.filter(h => h.owner===currentUser||h.owner==='shared');
+    const hasCheck = visible.some(h => checks.find(c=>c.habit_id===h.id&&c.day===key));
+    const btn = document.createElement('button');
+    btn.className='day-btn'+(key===selectedDay?' active':'')+(hasCheck?' has-check':'');
+    btn.innerHTML=`<span class="day-name">${days[d.getDay()]}</span><span class="day-num">${d.getDate()}</span><span class="day-dot"></span>`;
+    btn.onclick=()=>{selectedDay=key;render();}; strip.appendChild(btn);
+  }
+}
+function renderHabits() {
+  const list = document.getElementById('habitsList'), y=nameYou||'You', h=nameHer||'Partner';
+  const visible = habits.filter(hab => currentUser==='shared' ? hab.owner==='shared' : (hab.owner===currentUser||hab.owner==='shared'));
+  document.getElementById('sectionTitle').textContent = currentUser==='shared' ? 'Shared Habits' : currentUser==='you' ? `${y}'s Habits` : `${h}'s Habits`;
+  if (!visible.length) { list.innerHTML=`<div class="empty"><div class="empty-icon">🌱</div>No habits yet — add your first one!</div>`; return; }
+  list.innerHTML = visible.map(hab => {
+    const checked = !!checks.find(c=>c.habit_id===hab.id&&c.day===selectedDay);
+    const streak = getStreak(hab.id);
+    return `<div class="habit-card ${checked?'checked':''}">
+      <button class="check-btn" onclick="toggle('${hab.id}',${checked})">${checked?'✓':''}</button>
+      <div class="habit-info">
+        <div class="habit-name">${hab.emoji} ${hab.name}</div>
+        <div class="habit-meta">${streak>1?`<span class="streak-badge">🔥 ${streak} day streak</span>`:''}${hab.owner==='shared'?'<span>Shared ♡</span>':''}</div>
+      </div>
+      <div class="habit-actions"><button class="icon-btn del" onclick="deleteHabit('${hab.id}')">✕</button></div>
+    </div>`;
+  }).join('');
+}
+function renderProgress() {
+  for (const who of ['you','her']) {
+    const whoHabits = habits.filter(h=>h.owner===who||h.owner==='shared');
+    const done = whoHabits.filter(h=>checks.find(c=>c.habit_id===h.id&&c.day===selectedDay)).length;
+    const total = whoHabits.length;
+    document.getElementById(`prog-count-${who}`).innerHTML=`${done} <span>/ ${total}</span>`;
+    document.getElementById(`prog-bar-${who}`).style.width=(total?Math.round(done/total*100):0)+'%';
+  }
+}
+function getStreak(id) {
+  let s=0; const d=new Date();
+  while(s<365){const k=d.toISOString().slice(0,10);if(!checks.find(c=>c.habit_id===id&&c.day===k))break;s++;d.setDate(d.getDate()-1);}
+  return s;
+}
+async function toggle(habitId, isChecked) {
+  if (isChecked) {
+    const ex = checks.find(c=>c.habit_id===habitId&&c.day===selectedDay);
+    if (!ex) return;
+    checks = checks.filter(c=>!(c.habit_id===habitId&&c.day===selectedDay)); render();
+    await api(`/rest/v1/checks?id=eq.${ex.id}`,'DELETE');
+  } else {
+    const nc = {habit_id:habitId, owner:currentUser, day:selectedDay}, tmpId='tmp_'+Date.now();
+    checks.push({...nc,id:tmpId}); render();
+    try { const res = await api('/rest/v1/checks','POST',nc); checks=checks.filter(c=>c.id!==tmpId); if(res&&res[0])checks.push(res[0]); render(); }
+    catch(e) { checks=checks.filter(c=>c.id!==tmpId); render(); }
+  }
+}
+async function addHabit() {
+  const name = document.getElementById('habitNameInput').value.trim();
+  if (!name) { document.getElementById('habitNameInput').focus(); return; }
+  const owner = document.getElementById('habitOwner').value; closeModal();
+  const res = await api('/rest/v1/habits','POST',{name,emoji:selectedEmoji,owner});
+  if (res&&res[0]) { habits.push(res[0]); render(); showToast('Habit added! ✓'); }
+}
+async function deleteHabit(id) {
+  habits=habits.filter(h=>h.id!==id); checks=checks.filter(c=>c.habit_id!==id); render();
+  await api(`/rest/v1/habits?id=eq.${id}`,'DELETE'); showToast('Habit removed');
+}
+function switchUser(who) {
+  currentUser=who; document.querySelectorAll('.user-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(`tab-${who}`).classList.add('active'); render();
+}
+function openModal() {
+  document.getElementById('modalOverlay').classList.add('open');
+  document.getElementById('habitNameInput').value='';
+  document.getElementById('habitOwner').value=currentUser==='shared'?'shared':currentUser;
+  buildEmojiPicker();
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function buildEmojiPicker() {
+  document.getElementById('emojiPicker').innerHTML=EMOJIS.map(e=>
+    `<button class="emoji-opt ${e===selectedEmoji?'selected':''}" onclick="pickEmoji('${e}')">${e}</button>`).join('');
+}
+function pickEmoji(e) { selectedEmoji=e; buildEmojiPicker(); }
+document.getElementById('modalOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('modalOverlay'))closeModal();});
+document.getElementById('habitNameInput').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit();});
+setInterval(async()=>{try{const[h,c]=await Promise.all([api('/rest/v1/habits?select=*&order=created_at.asc'),api('/rest/v1/checks?select=*')]);habits=h;checks=c;render();}catch(e){}},15000);
+(async()=>{
+  try { await loadAll(); document.getElementById('loadingScreen').style.opacity='0'; setTimeout(()=>document.getElementById('loadingScreen').style.display='none',400); if(!nameYou||!nameHer){document.getElementById('onboarding').classList.add('show');}else{render();} }
+  catch(e) { document.getElementById('loadingScreen').querySelector('p').textContent='Could not connect. Check Supabase RLS settings.'; }
+})();
+</script>
+</body>
+</html>
